@@ -49,16 +49,18 @@ export default function ForecastCard() {
       {error && <p className="error">{error}</p>}
       {data && kind && (
         <>
-          <div className="fc-main">
-            <span className="fc-icon" aria-hidden="true">{ICON[kind]}</span>
-            <div>
-              <div className="fc-temp">{Math.round(data.temp)}°</div>
-              <p className="fc-cond">{data.conditions}</p>
+          <div className="fc-body">
+            <div className="fc-main">
+              <span className="fc-icon" aria-hidden="true">{ICON[kind]}</span>
+              <div>
+                <div className="fc-temp">{Math.round(data.temp)}°</div>
+                <p className="fc-cond">{data.conditions}</p>
+              </div>
             </div>
-          </div>
-          <div className="fc-stats">
-            <div className="fc-stat"><span>Humidity</span><b>💧 {Math.round(data.humidity)}%</b></div>
-            <div className="fc-stat"><span>Wind</span><b>💨 {data.windspeed} m/s</b></div>
+            <div className="fc-stats">
+              <div className="fc-stat"><span>Humidity</span><b>💧 {Math.round(data.humidity)}%</b></div>
+              <div className="fc-stat"><span>Wind</span><b>💨 {data.windspeed} m/s</b></div>
+            </div>
           </div>
         </>
       )}

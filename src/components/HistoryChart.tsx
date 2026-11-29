@@ -4,6 +4,7 @@ import {
   Tooltip, ResponsiveContainer,
 } from "recharts";
 import { api } from "../api/client";
+import { parseServerDate } from "../utils/time";
 import type { Weather } from "../types/weather";
 
 type Point = { time: string; temp: number; humidity: number };
@@ -18,10 +19,10 @@ export default function HistoryChart() {
     async function load() {
       try {
         const res = await api.get<Weather[]>("/weather/history", { params: { days: 7 } });
-        const points = res.data.map((w) => ({
-          time: new Date(w.fetched_at).toLocaleString(undefined, {
+        const points = res.data.map((w, i) => ({
+          time: parseServerDate(w.fetched_at)?.toLocaleString(undefined, {
             month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-          }),
+          }) ?? `#${i + 1}`,
           temp: w.temp,
           humidity: w.humidity,
         }));
@@ -49,7 +50,7 @@ export default function HistoryChart() {
         <p className="muted">No data yet — the scheduler writes every 30 minutes.</p>
       )}
       {data.length > 0 && (
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={340}>
           <LineChart data={data}>
             <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
             <XAxis dataKey="time" tick={{ fontSize: 11, fill: "#9aa3c0" }} stroke="rgba(255,255,255,0.15)" minTickGap={48} />

@@ -1,3 +1,4 @@
+import { parseServerDate } from "../utils/time";
 import type { ReactNode } from "react";
 import { useCurrentWeather } from "../hooks/useCurrentWeather";
 import WeatherScene from "./WeatherScene";
@@ -12,9 +13,8 @@ interface Props {
 
 export default function WeatherHero({ variant = "full", children }: Props) {
   const { data, error, loading, reload } = useCurrentWeather();
-  const updated = data
-    ? new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : null;
+  const when = data ? parseServerDate(data.fetchedAt) : null;
+  const updated = when ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
 
   return (
     <section className={`wh-hero wh-hero--${variant}`} aria-live="polite">
@@ -70,4 +70,4 @@ export default function WeatherHero({ variant = "full", children }: Props) {
       </div>
     </section>
   );
-}
+} 
