@@ -51,13 +51,13 @@ export default function HistoryChart() {
       {data.length > 0 && (
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="time" tick={{ fontSize: 11 }} />
-            <YAxis yAxisId="left" label={{ value: "°C", angle: -90, position: "insideLeft" }} />
-            <YAxis yAxisId="right" orientation="right" label={{ value: "%", angle: 90, position: "insideRight" }} />
-            <Tooltip />
-            <Line yAxisId="left" type="monotone" dataKey="temp" stroke="#ef4444" name="Temp (°C)" dot={false} />
-            <Line yAxisId="right" type="monotone" dataKey="humidity" stroke="#3b82f6" name="Humidity (%)" dot={false} />
+            <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
+            <XAxis dataKey="time" tick={{ fontSize: 11, fill: "#9aa3c0" }} stroke="rgba(255,255,255,0.15)" minTickGap={48} />
+            <YAxis yAxisId="left" tick={{ fontSize: 11, fill: "#9aa3c0" }} stroke="rgba(255,255,255,0.15)" label={{ value: "°C", angle: -90, position: "insideLeft", fill: "#9aa3c0" }} />
+            <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: "#9aa3c0" }} stroke="rgba(255,255,255,0.15)" label={{ value: "%", angle: 90, position: "insideRight", fill: "#9aa3c0" }} />
+            <Tooltip contentStyle={{ background: "#0f1530", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, color: "#e8ecf6" }} labelStyle={{ color: "#9aa3c0" }} />
+            <Line yAxisId="left" type="monotone" dataKey="temp" stroke="#ff7a6b" strokeWidth={2} name="Temp (°C)" dot={false} />
+            <Line yAxisId="right" type="monotone" dataKey="humidity" stroke="#5aa9ff" strokeWidth={2} name="Humidity (%)" dot={false} />
           </LineChart>
         </ResponsiveContainer>
       )}

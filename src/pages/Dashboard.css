@@ -1,95 +1,62 @@
-.dashboard {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px;
-  font-family: system-ui, sans-serif;
-}
+/* Dashboard layout: sidebar (account actions) + content. Scoped under .dash-* / .fc-* so it
+   doesn't depend on App.css. */
+.dash-shell { min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 20px; max-width: 1180px; margin: 0 auto; padding: 16px; box-sizing: border-box; color: #e8ecf6; }
 
-.dash-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
+.dash-side { position: sticky; top: 16px; align-self: start; height: calc(100vh - 32px); display: flex; flex-direction: column; gap: 18px; padding: 20px 16px; box-sizing: border-box;
+  background: linear-gradient(180deg, #161d3a, #10152b); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 20px; }
+.dash-brand { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+.dash-brand small { display: block; margin-top: 2px; font-size: 0.78rem; font-weight: 400; opacity: 0.6; }
+.dash-where { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 0.88rem; line-height: 1.35; }
+.dash-where span { display: block; opacity: 0.55; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+.dash-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.dash-actions .logout-btn { width: 100%; font: inherit; font-size: 0.92rem; text-align: left; padding: 11px 14px; border-radius: 12px; cursor: pointer;
+  color: #e8ecf6; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08); transition: background 0.15s ease; }
+.dash-actions .logout-btn:hover { background: rgba(255, 255, 255, 0.13); }
+.dash-danger .logout-btn { color: #ff9b9b; background: transparent; border-color: rgba(255, 120, 120, 0.35); }
+.dash-danger .logout-btn:hover { background: rgba(255, 90, 90, 0.14); }
+.dash-actions .logout-btn:focus-visible { outline: 2px solid #ffc45a; outline-offset: 2px; }
 
-.dash-header h1 {
-  font-size: 1.6rem;
-  margin: 0;
-}
+.dash-content { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.dash-content .wh-hero--compact { margin: 0; }
+.dash-grid { display: grid; gap: 16px; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); align-items: stretch; }
+.dash-content .card { background: linear-gradient(180deg, #161d3a, #121832); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 20px; padding: 20px; box-sizing: border-box; }
+.dash-content .card h2 { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; }
+.dash-content .chart-card { grid-column: auto; }
+.dash-content .muted { opacity: 0.6; margin: 0; }
+.dash-content .error { color: #ff9b9b; margin: 0; }
+.dash-notice { padding: 16px 20px; }
 
-.dash-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto;
-  gap: 20px;
-}
+/* forecast card */
+.forecast-card { align-self: start; --fc-a: #2a3560; --fc-b: #161d3a; background: linear-gradient(160deg, var(--fc-a), var(--fc-b)) !important; position: relative; overflow: hidden; }
+.forecast-card[data-kind="clear"] { --fc-a: #7a5a2a; --fc-b: #2a2540; }
+.forecast-card[data-kind="cloud"] { --fc-a: #3b4766; --fc-b: #1b2238; }
+.forecast-card[data-kind="rain"]  { --fc-a: #24476b; --fc-b: #141d38; }
+.forecast-card[data-kind="storm"] { --fc-a: #3d2f66; --fc-b: #141226; }
+.forecast-card[data-kind="snow"]  { --fc-a: #4b6a8f; --fc-b: #1a2340; }
+.forecast-card[data-kind="fog"]   { --fc-a: #4a5568; --fc-b: #1d2234; }
+.fc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.fc-head h2 { margin: 0 !important; }
+.fc-date { font-size: 0.82rem; opacity: 0.7; }
+.fc-main { display: flex; align-items: center; gap: 14px; margin: 8px 0 18px; }
+.fc-icon { font-size: 52px; line-height: 1; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35)); }
+.fc-temp { font-size: 3.6rem; font-weight: 200; line-height: 1; }
+.fc-cond { margin: 2px 0 0; font-size: 1.05rem; text-transform: capitalize; opacity: 0.92; }
+.fc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fc-stat { padding: 10px 12px; border-radius: 14px; background: rgba(8, 10, 28, 0.35); }
+.fc-stat span { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+.fc-stat b { font-size: 1.05rem; font-weight: 600; }
+.fc-skel { height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.1); margin: 12px 0; animation: fc-pulse 1.6s ease-in-out infinite; }
+.fc-skel.big { height: 52px; width: 60%; }
+@keyframes fc-pulse { 50% { opacity: 0.45; } }
 
-.current-card { grid-column: 1; grid-row: 1; }
-.forecast-card { grid-column: 2; grid-row: 1; }
-.chart-card { grid-column: 1 / -1; grid-row: 2; }
-
-.card {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-}
-
-.card h2 {
-  margin: 0 0 12px;
-  font-size: 1rem;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.big-temp,
-.forecast-temp {
-  font-size: 3rem;
-  font-weight: 700;
-  line-height: 1;
-  margin: 8px 0;
-}
-
-.forecast-temp { font-size: 2.2rem; color: #2563eb; }
-
-.conditions {
-  text-transform: capitalize;
-  color: #374151;
-  margin: 4px 0 12px;
-}
-
-.stats {
-  display: flex;
-  gap: 16px;
-  font-size: 0.95rem;
-  color: #4b5563;
-}
-
-.muted { color: #9ca3af; }
-.small { font-size: 0.8rem; }
-.error { color: #dc2626; font-size: 0.9rem; }
-
-.logout-btn {
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-.logout-btn:hover { background: #f9fafb; }
-
-.dash-footer {
-  margin-top: 32px;
-  text-align: center;
-}
-
-@media (max-width: 700px) {
+/* narrow screens: the sidebar becomes a compact top bar */
+@media (max-width: 820px) {
+  .dash-shell { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+  .dash-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 14px; gap: 10px; }
+  .dash-brand small, .dash-where { display: none; }
+  .dash-brand { flex: 1; }
+  .dash-actions { margin-top: 0; flex-direction: row; }
+  .dash-actions .logout-btn { width: auto; padding: 9px 12px; }
   .dash-grid { grid-template-columns: 1fr; }
-  .current-card, .forecast-card, .chart-card {
-    grid-column: 1;
-    grid-row: auto;
-  }
 }
+@media (prefers-reduced-motion: reduce) { .fc-skel { animation: none; } }
