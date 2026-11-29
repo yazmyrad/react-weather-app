@@ -1,6 +1,6 @@
 /**
  * Current weather for visitors who are not logged in. Uses Open-Meteo (free, no API key, CORS enabled)
- * at the browser's location, falling back to DEFAULT_PLACE when location is denied or unavailable.
+ * at the browser's location, falling back to an IP-based guess, and DEFAULT_PLACE only if that fails too.
  * If you add a public endpoint to your own backend later, replace fetchPublicWeather() only.
  */
 export interface Place { name: string; lat: number; lon: number }
@@ -50,6 +50,22 @@ export function locate(timeoutMs = 8000): Promise<{ lat: number; lon: number } |
   });
 }
 
+/**
+ * Approximate location from the visitor's IP. BigDataCloud's client endpoint falls back to IP
+ * geolocation when it is called without coordinates. City-level only, wrong on VPNs.
+ */
+async function locateByIp(signal?: AbortSignal): Promise<(Place & { approximate: true }) | null> {
+  try {
+    const res = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en", { signal });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { latitude?: number; longitude?: number; city?: string; locality?: string; countryName?: string };
+    if (!Number.isFinite(j.latitude) || !Number.isFinite(j.longitude)) return null;
+    return { name: j.city || j.locality || j.countryName || "Your area", lat: j.latitude!, lon: j.longitude!, approximate: true };
+  } catch {
+    return null;
+  }
+}
+
 async function placeName(lat: number, lon: number, signal?: AbortSignal): Promise<string> {
   try {
     const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
@@ -63,8 +79,10 @@ async function placeName(lat: number, lon: number, signal?: AbortSignal): Promis
 }
 
 export async function fetchPublicWeather(signal?: AbortSignal): Promise<CurrentView> {
-  const pos = await locate();
-  const { lat, lon } = pos ?? DEFAULT_PLACE;
+  // 1) the browser's exact location  2) approximate location from the IP  3) DEFAULT_PLACE
+  const gps = await locate();
+  const ip = gps ? null : await locateByIp(signal);
+  const { lat, lon } = gps ?? ip ?? DEFAULT_PLACE;
   const params = new URLSearchParams({
     latitude: String(lat), longitude: String(lon),
     current: "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day",
@@ -72,7 +90,7 @@ export async function fetchPublicWeather(signal?: AbortSignal): Promise<CurrentV
   });
   const [res, place] = await Promise.all([
     fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal }),
-    pos ? placeName(lat, lon, signal) : Promise.resolve(DEFAULT_PLACE.name),
+    gps ? placeName(lat, lon, signal) : Promise.resolve((ip ?? DEFAULT_PLACE).name),
   ]);
   if (!res.ok) throw new Error(`Weather service answered ${res.status}`);
   const j = (await res.json()) as OpenMeteoResponse;
