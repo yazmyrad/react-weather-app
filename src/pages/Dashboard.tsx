@@ -12,7 +12,6 @@ export default function Dashboard() {
   return (
     <div className="dashboard">
       <header className="dash-header">
-        <h1>Weather Dashboard</h1>
         <LogoutButton />
         <DeleteButton />
       </header>
