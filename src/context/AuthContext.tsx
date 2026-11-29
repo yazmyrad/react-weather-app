@@ -32,6 +32,11 @@ export function AuthProvider({children} : {children: ReactNode}){
     useEffect(() => {
         let cancelled = false;
         async function tryRefresh() {
+            // Coming back from Google with a fresh token: AuthCallback logs in, a refresh here would only race it.
+            if (window.location.hash.includes("token=")) {
+                setLoading(false);
+                return;
+            }
             console.log("[Auth] tryRefresh started");
             try {
                 const res = await api.post("/api/v1/auth/google/refresh");
