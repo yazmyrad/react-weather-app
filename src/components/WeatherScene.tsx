@@ -16,20 +16,20 @@
  */
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-
+ 
 // === ENGINE START ===========================================================
-
+ 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-
+ 
 function hexRgb(h) { h = h.replace("#", ""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const mixC = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const mulC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 const satC = (c, k) => { const g = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114; return [g + (c[0] - g) * k, g + (c[1] - g) * k, g + (c[2] - g) * k]; };
-
+ 
 function rng(seed) {
   return function () {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -49,13 +49,13 @@ function noise1(x, s) {
 }
 const fbm1 = (x, s) => noise1(x, s) * 0.6 + noise1(x * 2.3, s + 7) * 0.3 + noise1(x * 5.1, s + 13) * 0.1;
 const ridged = (x, s) => { const n = fbm1(x, s); return 1 - Math.abs(n * 2 - 1); };
-
+ 
 // ---------------------------------------------------------------------------
 // 1. Backend fields -> scene recipe
 // ---------------------------------------------------------------------------
-
+ 
 export const CONDITIONS = ["clear", "clouds", "rain", "drizzle", "storm", "snow", "fog"];
-
+ 
 /**
  * { description, temp, humidity, windSpeed } -> what to draw.
  * Understands OpenWeather-style English descriptions and common Russian ones.
@@ -77,13 +77,13 @@ export function resolveCondition({ description = "", temp = 10, humidity = 50, w
   else if (has("few", "малооблач")) { type = "clouds"; cover = 0.25; }
   else if (has("cloud", "облач")) { type = "clouds"; cover = 0.6; }
   if (condition && CONDITIONS.includes(condition)) { if (condition !== type) cover = 0; type = condition; }
-
+ 
   let intensity = 0.6;
   if (has("light", "slight", "небольш", "легк", "слаб")) intensity = 0.3;
   if (has("heavy", "extreme", "violent", "torrential", "сильн", "ливень")) intensity = 1;
   if (type === "storm") intensity = Math.max(intensity, 0.85);
   if (!cover) cover = { clear: 0, clouds: 0.6, drizzle: 0.8, rain: 0.78 + 0.18 * intensity, storm: 1, snow: 0.8, fog: 0.5 }[type];
-
+ 
   const wind = Math.max(0, Number(windSpeed) || 0);
   return {
     type, intensity, cover, dust, wind,
@@ -93,7 +93,7 @@ export function resolveCondition({ description = "", temp = 10, humidity = 50, w
     wet: type === "rain" || type === "drizzle" || type === "storm",
   };
 }
-
+ 
 /**
  * 0 = full day, 0.5 = twilight, 1 = night (smooth, so dusk and dawn look right).
  * Uses, in order: timeOfDay ("day" | "dusk" | "night"), isNight, icon ("10n"),
@@ -118,7 +118,7 @@ export function resolveTime({ timeOfDay, isNight, icon, dt, sunrise, sunset } = 
   if (h < 18) return 0;
   return clamp((h - 18) / 3, 0, 1);
 }
-
+ 
 /**
  * "winter" | "spring" | "summer" | "autumn". Snow on the ground only happens in winter.
  * An explicit `season` wins. Otherwise: snowing or <= 1°C is winter, else it follows the
@@ -135,17 +135,17 @@ export function resolveSeason({ season, temp = 10, month, lat, snow } = {}) {
   if ((base === "spring" || base === "autumn") && temp >= 26) return "summer";
   return base;
 }
-
+ 
 function makeEnv(o) {
   const e = resolveCondition(o);
   e.season = resolveSeason({ season: o.season, temp: e.temp, month: o.month, lat: o.lat, snow: e.type === "snow" });
   return e;
 }
-
+ 
 // ---------------------------------------------------------------------------
 // 2. Palette: [day, dusk, night] per colour, blended by time and weather
 // ---------------------------------------------------------------------------
-
+ 
 const PAL = {
   skyTop:     ["#3f86d8", "#3b3388", "#070a2b"],
   skyMid:     ["#79b8f0", "#b9527a", "#171b58"],
@@ -167,7 +167,7 @@ const PAL = {
   fog:        ["#dfe6ee", "#c9b5c8", "#3d4884"],
   rim:        ["#ffffff", "#ff9a7a", "#ff6f91"],
 };
-
+ 
 const GRASS = {
   spring: { top: ["#a3d86b", "#7d9c62", "#2d5170"], shade: ["#62a84e", "#46684f", "#17304a"] },
   summer: { top: ["#86c36a", "#5f8a5c", "#2a4a6c"], shade: ["#4f9050", "#3c5c4c", "#142c4a"] },
@@ -181,7 +181,7 @@ const FOLIAGE = {
   winter: ["#3c5f4a"],
 };
 const BLOSSOM = ["#ffc2d6", "#ffe3ee"];
-
+ 
 function computeLook(env, k) {
   const ti = k < 0.5 ? [0, 1, k / 0.5] : [1, 2, (k - 0.5) / 0.5];
   const P = (key) => mixC(hexRgb(PAL[key][ti[0]]), hexRgb(PAL[key][ti[1]]), ti[2]);
@@ -193,7 +193,7 @@ function computeLook(env, k) {
   const season = env.season || "summer";
   const winter = season === "winter";
   const fogAmt = type === "fog" ? 1 : env.mist ? 0.3 : 0;
-
+ 
   const L = { k, g, winter, season, type, env, fogAmt };
   L.skyTop = mulC(mixC(P("skyTop"), P("grayTop"), g), 1 - gloom * 1.2);
   L.skyMid = mulC(mixC(P("skyMid"), P("grayMid"), g), 1 - gloom * 1.2);
@@ -219,7 +219,7 @@ function computeLook(env, k) {
   const heavy = { clear: 0, clouds: env.cover * 0.4, drizzle: 0.55, rain: 0.8, storm: 1, snow: 0.35, fog: 0.2 }[type];
   L.cloudLight = mixC(P("cloudLight"), P("cloudDark"), heavy * 0.7);
   L.cloudDark = mixC(P("cloudDark"), mulC(P("cloudDark"), 0.55), heavy);
-
+ 
   const gloomLights = { clear: 0, clouds: env.cover > 0.8 ? 0.4 : 0, drizzle: 0.6, rain: 0.75, storm: 0.95, snow: 0.55, fog: 0.65 }[type];
   L.lights = Math.max(smooth(0.25, 0.7, k), gloomLights);
   L.dark = k; // 0..1 how night-like (drives rim light etc.)
@@ -229,11 +229,11 @@ function computeLook(env, k) {
   L.moonA = smooth(0.45, 0.8, k) * (1 - smooth(0.3, 0.85, env.cover));
   return L;
 }
-
+ 
 // ---------------------------------------------------------------------------
 // 3. Drawing helpers (pines, clouds, cabin)
 // ---------------------------------------------------------------------------
-
+ 
 function drawPine(c, x, yb, h, w, col, snowCol, r, full) {
   const tiers = full ? 11 : 5 + ((r() * 3) | 0);
   const lift = full ? 0.02 : 0.08;
@@ -269,7 +269,7 @@ function drawPine(c, x, yb, h, w, col, snowCol, r, full) {
     }
   }
 }
-
+ 
 function drawRoundTree(c, x, yb, h, w, cols, trunk, r) {
   c.fillStyle = rgb(trunk);
   c.fillRect(x - w * 0.045, yb - h * 0.42, w * 0.09, h * 0.42);
@@ -280,7 +280,7 @@ function drawRoundTree(c, x, yb, h, w, cols, trunk, r) {
   c.fillStyle = rgb(col);
   for (const [bx, by, br] of blobs) { c.beginPath(); c.arc(bx - br * 0.1, by - br * 0.16, br * 0.82, 0, TAU); c.fill(); }
 }
-
+ 
 /** A broad tree with a trunk and long, forking branches. Bare + snowy in winter. */
 function drawBranchTree(c, bx, by, th, L, r) {
   const s = th / 450, season = L.season, bare = season === "winter";
@@ -300,7 +300,7 @@ function drawBranchTree(c, bx, by, th, L, r) {
     }
   }
   branch(bx, by, -Math.PI / 2 + 0.02, th * 0.22, th * 0.05, 0);
-
+ 
   c.lineCap = "round";
   for (const [x, y, cx, cy, ex, ey, w] of segs) {
     c.strokeStyle = rgb(L.trunk); c.lineWidth = w;
@@ -340,7 +340,7 @@ function drawBranchTree(c, bx, by, th, L, r) {
     }
   }
 }
-
+ 
 function makeCloudSprite(light, dark, seed) {
   const cv = document.createElement("canvas");
   cv.width = 360; cv.height = 130;
@@ -359,7 +359,7 @@ function makeCloudSprite(light, dark, seed) {
   }
   return cv;
 }
-
+ 
 function makeFogSprite(col, seed) {
   const cv = document.createElement("canvas");
   cv.width = 512; cv.height = 128;
@@ -377,7 +377,7 @@ function makeFogSprite(col, seed) {
   }
   return cv;
 }
-
+ 
 // Cabin windows / lights in cabin-local units (for the glow pass)
 const CABIN_LIGHTS = [
   [14, -13, 11], [29, -13, 11], [44, -13, 11], // side windows
@@ -385,7 +385,7 @@ const CABIN_LIGHTS = [
   [-22, -47, 8],                               // attic
   [-6, -16, 10],                               // porch lamp
 ];
-
+ 
 function drawCabin(c, x0, y0, s, L) {
   const wall = L.wall, ws = L.wallShade, roof = L.roof, win = L.winter, lit = L.lights, season = L.season;
   const warm = [255, 188, 96], dkGlass = mixC([70, 96, 132], mulC(L.skyMid, 0.7), 0.4);
@@ -394,13 +394,13 @@ function drawCabin(c, x0, y0, s, L) {
   c.translate(x0, y0); c.scale(s, s);
   c.lineJoin = "round"; c.lineCap = "round";
   const lerpP = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-
+ 
   // soft contact shadow
   c.save(); c.translate(8, 2); c.scale(1, 0.09);
   const sh = c.createRadialGradient(0, 0, 0, 0, 0, 78);
   sh.addColorStop(0, "rgba(0,0,0,0.5)"); sh.addColorStop(1, "rgba(0,0,0,0)");
   c.fillStyle = sh; c.beginPath(); c.arc(0, 0, 78, 0, TAU); c.fill(); c.restore();
-
+ 
   // walls
   const gSide = c.createLinearGradient(2, 0, 58, 0);
   gSide.addColorStop(0, rgb(mulC(ws, 0.85))); gSide.addColorStop(1, rgb(mulC(ws, 0.7)));
@@ -420,7 +420,7 @@ function drawCabin(c, x0, y0, s, L) {
   for (let y = -4.4; y > -27; y -= 3.4) { c.beginPath(); c.moveTo(-46, y); c.lineTo(2, y); c.stroke(); }
   // corner post
   c.fillStyle = rgb(mulC(ws, 0.7)); c.fillRect(1, -27, 2.2, 27);
-
+ 
   // roof (right plane)
   const P1 = [-22, -76], P2 = [36, -70], E2 = [63, -22], E1 = [2, -27];
   const gRoof = c.createLinearGradient(P1[0], P1[1], E1[0], E1[1]);
@@ -457,13 +457,13 @@ function drawCabin(c, x0, y0, s, L) {
   c.fillStyle = rgb(mulC(ws, 0.8)); c.fillRect(27, -89, 8, 26);
   c.fillStyle = rgb(mulC(ws, 0.55)); c.fillRect(26, -90.5, 10, 2.4);
   if (win) { c.fillStyle = rgb(L.roofSnow); c.beginPath(); c.ellipse(31, -91.2, 5.6, 1.6, 0, 0, TAU); c.fill(); }
-
+ 
   // attic window
   c.fillStyle = rgb(mulC(ws, 0.6));
   c.beginPath(); c.moveTo(-22, -59); c.lineTo(-28.5, -43); c.lineTo(-15.5, -43); c.closePath(); c.fill();
   c.fillStyle = rgb(glass);
   c.beginPath(); c.moveTo(-22, -56); c.lineTo(-26.4, -44.5); c.lineTo(-17.6, -44.5); c.closePath(); c.fill();
-
+ 
   // side windows
   for (const wx of [14, 29, 44]) {
     const wy = -12.5 + (wx - 2) * 0.012;
@@ -474,7 +474,7 @@ function drawCabin(c, x0, y0, s, L) {
     c.fillStyle = rgb(mulC(ws, 0.6)); c.fillRect(wx - 0.4, wy - 6, 0.8, 10.8); c.fillRect(wx - 4.2, wy - 0.9, 8.4, 0.8);
     if (win) { c.fillStyle = rgb(L.roofSnow, 0.95); c.fillRect(wx - 5.6, wy + 5.4, 11.2, 1.4); }
   }
-
+ 
   // flower boxes under the windows in spring and summer
   if (season === "spring" || season === "summer") {
     const pal = season === "spring" ? [[255, 170, 200], [255, 240, 245], [255, 220, 110]] : [[235, 70, 80], [255, 210, 70], [170, 110, 230], [255, 255, 255]];
@@ -506,7 +506,7 @@ function drawCabin(c, x0, y0, s, L) {
   }
   // porch lamp
   c.fillStyle = rgb(mixC([90, 80, 70], [255, 226, 160], lit)); c.beginPath(); c.arc(-6, -16, 1.5, 0, TAU); c.fill();
-
+ 
   // autumn: pumpkins by the steps
   if (season === "autumn") {
     for (const [px, pr] of [[-41, 3.2], [-36, 2.3]]) {
@@ -521,7 +521,7 @@ function drawCabin(c, x0, y0, s, L) {
     if (win) { c.fillStyle = rgb(L.roofSnow); c.fillRect(x - 0.4, -11.4, 2.6, 1.6); c.fillStyle = rgb(mulC(ws, 0.8)); }
   }
   c.fillRect(66, -8, 48, 1); c.fillRect(66, -4, 48, 1);
-
+ 
   // banks / tufts at the base
   for (let i = 0; i < 9; i++) {
     const bx = -52 + i * 13, bw = 9 + ((i * 7) % 5) * 1.4;
@@ -530,11 +530,11 @@ function drawCabin(c, x0, y0, s, L) {
   }
   c.restore();
 }
-
+ 
 // ---------------------------------------------------------------------------
 // 4. The scene
 // ---------------------------------------------------------------------------
-
+ 
 export function createWeatherScene(canvas, initial = {}) {
   const ctx = canvas.getContext("2d");
   let opt = {}, env = resolveCondition(), k = 0, L = computeLook(env, 0);
@@ -544,10 +544,10 @@ export function createWeatherScene(canvas, initial = {}) {
   let stars = [], clouds = [], fogSpr = null, drops = [], splashes = [], flakes = [], smoke = [], streaks = [], leaves = [], flies = [];
   let smokeAcc = 0, nextBolt = 2, bolt = null, flash = 0, grainTick = 0, grainOff = [0, 0];
   const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
+ 
   const mk = (w, h) => { const cv = document.createElement("canvas"); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); const c = cv.getContext("2d"); c.scale(dpr, dpr); return [cv, c]; };
   const yH = () => H * 0.6;
-
+ 
   // ---- static layers ------------------------------------------------------
   function renderSky() {
     const [cv, c] = mk(W, H);
@@ -584,7 +584,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     skyCv = cv;
   }
-
+ 
   function renderBack() {
     const [cv, c] = mk(W, H);
     const winter = L.winter, season = L.season, yh = yH();
@@ -612,12 +612,12 @@ export function createWeatherScene(canvas, initial = {}) {
     const cap = winter ? mixC(L.snowTop, hz, 0.25) : season === "spring" ? mixC(L.snowTop, hz, 0.55) : null;
     mtn(yh + H * 0.03, H * 0.2, 3.1, 2.4, L.far, cap, 0.38);
     mtn(yh + H * 0.06, H * 0.12, 8.7, 3.2, L.mid, winter ? mixC(L.snowTop, L.mid, 0.4) : null, 0.28);
-
+ 
     // haze band behind the forest
     const hg = c.createLinearGradient(0, yh - H * 0.03, 0, yh + H * 0.08);
     hg.addColorStop(0, rgb(hz, 0)); hg.addColorStop(0.6, rgb(hz, 0.35 + L.fogAmt * 0.3)); hg.addColorStop(1, rgb(hz, 0));
     c.fillStyle = hg; c.fillRect(0, yh - H * 0.03, W, H * 0.11);
-
+ 
     // forest line
     const r = rng(42);
     const gY = (x) => H * (0.745 + 0.03 * fbm1(x / W * 2.2, 5)) + H * 0.0;
@@ -638,7 +638,7 @@ export function createWeatherScene(canvas, initial = {}) {
         else drawPine(c, x, yy, h, h * 0.42, col, snowDust, r);
       }
     }
-
+ 
     // back field
     const fy = (x) => H * (0.69 + 0.02 * fbm1(x / W * 3 + 11, 9));
     const gf = c.createLinearGradient(0, H * 0.66, 0, H * 0.8);
@@ -646,7 +646,7 @@ export function createWeatherScene(canvas, initial = {}) {
     c.fillStyle = gf; c.beginPath(); c.moveTo(0, H);
     for (let x = 0; x <= W + 4; x += 4) c.lineTo(x, fy(x));
     c.lineTo(W + 4, H); c.closePath(); c.fill();
-
+ 
     // main ground
     const gm = c.createLinearGradient(0, H * 0.72, 0, H);
     gm.addColorStop(0, rgb(L.groundTop)); gm.addColorStop(0.5, rgb(mixC(L.groundTop, L.groundShade, 0.55))); gm.addColorStop(1, rgb(L.groundShade));
@@ -657,7 +657,7 @@ export function createWeatherScene(canvas, initial = {}) {
       c.strokeStyle = rgb(L.rim, 0.22 * smooth(0.3, 0.9, L.dark) * (winter ? 1 : 0.4)); c.lineWidth = Math.max(1, sc * 1.2);
       c.beginPath(); for (let x = 0; x <= W + 4; x += 4) { const y = gY(x) + 1; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
     }
-
+ 
     // grass blades, flowers and fallen leaves
     if (!winter) {
       const rd = rng(77), n = Math.round((W * H) / 420);
@@ -681,12 +681,12 @@ export function createWeatherScene(canvas, initial = {}) {
         }
       }
     }
-
+ 
     // cabin
     const cs = Math.min(W * 0.55, H * 0.34) / 108;
     cabin = { x: W * 0.6, y: gY(W * 0.6) + 2 * sc, s: cs };
     drawCabin(c, cabin.x, cabin.y, cs, L);
-
+ 
     // little pines next to the cabin
     const rp = rng(7);
     for (const [fx, sz] of [[0.36, 1], [0.43, 0.7]]) {
@@ -694,7 +694,7 @@ export function createWeatherScene(canvas, initial = {}) {
       if (winter) drawPine(c, px, py, h, h * 0.55, mixC(L.forest, L.groundShade, 0.1), L.snowTop, rp);
       else drawRoundTree(c, px, py, h * 1.1, h * 0.8, L.foliage, L.trunk, rp);
     }
-
+ 
     // foreground mounds
     const mound = (cx, w, top, shade) => {
       const g = c.createLinearGradient(0, top, 0, H);
@@ -717,12 +717,12 @@ export function createWeatherScene(canvas, initial = {}) {
     mound(W * 0.82, W * 0.4, H * 0.925, 0.0);
     mound(W * 0.5, W * 0.34, H * 0.96, -0.05);
     backCv = cv;
-
+ 
     // foreground tree: broad trunk with long forking branches (sways in the wind)
     const [tcv, tc] = mk(W, H);
     drawBranchTree(tc, W * 0.07, H * 1.03, H * 0.6, L, rng(99));
     treeCv = tcv;
-
+ 
     // vignette
     const [vcv, vc] = mk(W, H);
     const vg = vc.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.78);
@@ -730,7 +730,7 @@ export function createWeatherScene(canvas, initial = {}) {
     vc.fillStyle = vg; vc.fillRect(0, 0, W, H);
     vigCv = vcv;
   }
-
+ 
   function buildClouds() {
     const e = env;
     const n = e.type === "clear" ? 0 : Math.round(clamp(1 + e.cover * 7, 1, 9));
@@ -748,12 +748,14 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     fogSpr = makeFogSprite(e.dust ? mixC([210, 180, 130], L.fogC, 0.3) : L.fogC, 5);
   }
-
+ 
   function resize() {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     W = rect.width; H = rect.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap the backing-store size: full-resolution canvases are too heavy for phones (several full-screen
+    // composites per frame). Never below 1x, never above 2x, and ~450k pixels total where the screen allows it.
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(450000 / (W * H))));
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     sc = H / 640;
     const r = rng(5); stars = [];
@@ -772,7 +774,7 @@ export function createWeatherScene(canvas, initial = {}) {
     g2.putImageData(id, 0, 0);
     grainPat = ctx.createPattern(gc, "repeat");
   }
-
+ 
   function relook(force) {
     if (!W) return;
     L = computeLook(env, k);
@@ -781,7 +783,7 @@ export function createWeatherScene(canvas, initial = {}) {
     lookKey = key;
     renderSky(); renderBack(); buildClouds();
   }
-
+ 
   // ---- dynamic layers -----------------------------------------------------
   function drawStars() {
     if (L.stars < 0.02) return;
@@ -792,7 +794,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.globalAlpha = 1;
   }
-
+ 
   function drawAurora() {
     const amt = L.aurora;
     if (amt < 0.02) return;
@@ -817,7 +819,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.restore();
   }
-
+ 
   function drawClouds(dt) {
     for (const c of clouds) {
       c.x += c.v * dt;
@@ -826,7 +828,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.globalAlpha = 1;
   }
-
+ 
   function drawTree() {
     if (!treeCv) return;
     const amp = Math.min(0.06, env.wind * 0.0038);
@@ -834,7 +836,7 @@ export function createWeatherScene(canvas, initial = {}) {
     ctx.save(); ctx.translate(W * 0.07, H * 1.03); ctx.rotate(sway);
     ctx.drawImage(treeCv, -W * 0.07, -H * 1.03, W, H); ctx.restore();
   }
-
+ 
   function drawFireflies(dt) {
     const ssn = L.season;
     const on = (ssn === "summer" || ssn === "spring") && L.k > 0.55 && env.cover < 0.75 && !env.wet && env.type !== "fog";
@@ -855,7 +857,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.restore();
   }
-
+ 
   function drawDrifters(dt) {
     const ssn = L.season;
     const n = ssn === "autumn" ? Math.round(9 + env.wind * 1.2) : ssn === "spring" ? 10 : ssn === "summer" && env.wind >= 9 ? 6 : 0;
@@ -871,7 +873,7 @@ export function createWeatherScene(canvas, initial = {}) {
       ctx.beginPath(); ctx.ellipse(0, 0, lw, lw * 0.5, 0, 0, TAU); ctx.fill(); ctx.restore();
     }
   }
-
+ 
   function glowAt(x, y, rx, ry, col, a) {
     ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -890,7 +892,7 @@ export function createWeatherScene(canvas, initial = {}) {
     for (const [lx, ly, lr] of CABIN_LIGHTS) glowAt(x + lx * s, y + ly * s, lr * s * 1.7, lr * s * 1.7, warm, 0.28 * lit * fl);
     ctx.restore();
   }
-
+ 
   function drawSmoke(dt) {
     const on = env.temp <= 14 || L.k > 0.4;
     const cx = cabin.x + 31 * cabin.s, cy = cabin.y - 92 * cabin.s;
@@ -909,7 +911,7 @@ export function createWeatherScene(canvas, initial = {}) {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
     }
   }
-
+ 
   function drawFog(dt) {
     const amt = env.type === "fog" ? 0.62 : env.mist ? 0.25 : env.wet ? 0.12 : 0;
     if (!amt || !fogSpr) return;
@@ -922,7 +924,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.globalAlpha = 1;
   }
-
+ 
   function drawRain(dt) {
     if (!env.wet) { drops.length = 0; splashes.length = 0; return; }
     const area = (W * H) / (360 * 640);
@@ -963,7 +965,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.globalAlpha = 1;
   }
-
+ 
   function drawSnow(dt) {
     if (env.type !== "snow") { flakes.length = 0; return; }
     const area = (W * H) / (360 * 640);
@@ -985,7 +987,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     ctx.globalAlpha = 1;
   }
-
+ 
   function drawWind(dt) {
     const target = env.windy ? Math.round(clamp((env.wind - 5) * 1.3, 3, 18)) : 0;
     while (streaks.length < target) streaks.push({ x: -Math.random() * W, y: H * (0.1 + Math.random() * 0.75), len: (40 + Math.random() * 90) * sc, v: (180 + env.wind * 28 + Math.random() * 120) * sc, ph: Math.random() * TAU });
@@ -1000,7 +1002,7 @@ export function createWeatherScene(canvas, initial = {}) {
       ctx.beginPath(); ctx.moveTo(p.x - p.len, p.y + Math.sin(p.ph) * 4); ctx.quadraticCurveTo(p.x - p.len * 0.4, p.y + Math.sin(p.ph + t * 2) * 6, p.x, p.y); ctx.stroke();
     }
   }
-
+ 
   function drawLightning(dt) {
     if (env.type !== "storm") { bolt = null; flash = Math.max(0, flash - dt * 4); return; }
     nextBolt -= dt;
@@ -1027,7 +1029,7 @@ export function createWeatherScene(canvas, initial = {}) {
     }
     if (flash > 0.01) { ctx.fillStyle = `rgba(205,215,255,${flash * 0.38})`; ctx.fillRect(0, 0, W, H); }
   }
-
+ 
   function post() {
     ctx.drawImage(vigCv, 0, 0, W, H);
     if (grainPat) {
@@ -1036,7 +1038,7 @@ export function createWeatherScene(canvas, initial = {}) {
       ctx.globalCompositeOperation = "overlay"; ctx.fillRect(0, 0, W + 128, H + 128); ctx.restore();
     }
   }
-
+ 
   function frame(dt) {
     t += dt;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1047,7 +1049,7 @@ export function createWeatherScene(canvas, initial = {}) {
     drawFog(dt); drawRain(dt); drawSnow(dt); drawWind(dt); drawDrifters(dt); drawLightning(dt);
     post();
   }
-
+ 
   function loop(now) {
     if (destroyed) return;
     raf = requestAnimationFrame(loop);
@@ -1058,7 +1060,7 @@ export function createWeatherScene(canvas, initial = {}) {
     last = now; frame(dt);
   }
   function still() { if (W) { t = 3; for (let i = 0; i < 30; i++) frame(0.05); } }
-
+ 
   // ---- public API ---------------------------------------------------------
   function update(next = {}) {
     opt = { ...next };
@@ -1071,15 +1073,15 @@ export function createWeatherScene(canvas, initial = {}) {
   ro && ro.observe(canvas);
   const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([e]) => { visible = e.isIntersecting; }) : null;
   io && io.observe(canvas);
-
+ 
   opt = { ...initial }; env = makeEnv(opt); k = resolveTime(opt);
   resize();
   if (!reduceMotion) raf = requestAnimationFrame(loop);
   return { update, destroy() { destroyed = true; cancelAnimationFrame(raf); ro && ro.disconnect(); io && io.disconnect(); } };
 }
-
+ 
 // === ENGINE END =============================================================
-
+ 
 /**
  * Props
  *   temp          °C (<= 1°C or snowing = winter with snow on the ground)
@@ -1111,7 +1113,7 @@ export interface WeatherSceneProps {
   className?: string;
   style?: CSSProperties;
 }
-
+ 
 export default function WeatherScene({
   temp, humidity, windSpeed, description, isNight, icon, dt, sunrise, sunset, timeOfDay,
   condition, season, month, lat, fps = 30, className, style,
@@ -1121,17 +1123,17 @@ export default function WeatherScene({
   const props = { temp, humidity, windSpeed, description, isNight, icon, dt, sunrise, sunset, timeOfDay, condition, season, month, lat, fps };
   const latest = useRef(props);
   latest.current = props;
-
+ 
   useEffect(() => {
     const scene = createWeatherScene(canvasRef.current, latest.current);
     sceneRef.current = scene;
     return () => scene.destroy();
   }, []);
-
+ 
   useEffect(() => {
     sceneRef.current?.update(latest.current);
   }, [temp, humidity, windSpeed, description, isNight, icon, dt, sunrise, sunset, timeOfDay, condition, season, month, lat, fps]);
-
+ 
   return (
     <canvas
       ref={canvasRef}
@@ -1142,3 +1144,4 @@ export default function WeatherScene({
     />
   );
 }
+ 
