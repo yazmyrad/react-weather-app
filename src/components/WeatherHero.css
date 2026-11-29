@@ -1,0 +1,38 @@
+.wh-hero { position: relative; width: 100%; overflow: hidden; color: #fff; background: #0a0f1e; }
+.wh-hero--full { height: 100vh; height: 100svh; min-height: 480px; }
+.wh-hero--compact { height: clamp(380px, 60vh, 560px); border-radius: 20px; margin: 0 0 16px; }
+
+.wh-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wh-skeleton { position: absolute; inset: 0; background: linear-gradient(180deg, #141a3a, #2a2f5c 60%, #0c1226); animation: wh-pulse 2.4s ease-in-out infinite; }
+@keyframes wh-pulse { 50% { opacity: 0.75; } }
+
+.wh-overlay {
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto;
+  padding: clamp(16px, 4vw, 32px); pointer-events: none; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
+}
+.wh-overlay button, .wh-overlay a { pointer-events: auto; }
+
+.wh-top { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; }
+.wh-place { font-weight: 600; letter-spacing: 0.02em; }
+.wh-updated { opacity: 0.8; }
+
+.wh-main { align-self: start; padding-top: 1.5vh; }
+.wh-temp { font-size: clamp(72px, 16vw, 128px); font-weight: 200; line-height: 1; }
+.wh-cond { font-size: clamp(18px, 3.4vw, 26px); text-transform: capitalize; }
+.wh-note { margin: 0 0 10px; font-size: 1.1rem; }
+
+.wh-bottom { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.wh-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+.wh-stats span { padding: 6px 12px; border-radius: 999px; background: rgba(8, 10, 28, 0.45); backdrop-filter: blur(6px); font-size: 0.9rem; text-shadow: none; }
+
+.wh-cta {
+  font: inherit; font-weight: 600; color: #1a1408; background: #ffc45a; border: 0; border-radius: 999px;
+  padding: 12px 22px; cursor: pointer; text-shadow: none; box-shadow: 0 6px 24px rgba(255, 196, 90, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.wh-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(255, 196, 90, 0.5); }
+.wh-cta:focus-visible, .wh-ghost:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.wh-ghost { font: inherit; color: #fff; background: rgba(8, 10, 28, 0.5); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.wh-hint { margin: 0; font-size: 0.85rem; opacity: 0.85; max-width: 32ch; }
+
+@media (prefers-reduced-motion: reduce) { .wh-skeleton { animation: none; } .wh-cta { transition: none; } }
